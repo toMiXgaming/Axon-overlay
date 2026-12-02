@@ -68,7 +68,7 @@ canvas.markAllDirty();
 1280×768 px (`canvas.width()`, `canvas.height()`, `canvas.density()`), więc tekst i krawędzie
 mają 4× więcej pikseli. Kursor i kliknięcia nadal są w pikselach logicznych 640×384, a limit
 `tilesPerSecond` podaje się jak dla 5×3 (sesja sama mnoży go przez 4). Wymaga paczki zasobów
-z shaderem, który zna siatkę 10×6 (QualityArmory-texturepack). Domyślnie gęstość to 1,
+z shaderem, który zna siatkę 10×6 (Axonguns-resourcespack). Domyślnie gęstość to 1,
 więc AxonMap i starsze nakładki działają bez zmian.
 
 ## Budowanie
