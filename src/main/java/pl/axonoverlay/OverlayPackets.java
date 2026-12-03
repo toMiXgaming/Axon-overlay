@@ -168,8 +168,11 @@ final class OverlayPackets extends PacketListenerAbstract {
                     : ClientView.outsideMapTime(time.getWorldAge());
             // Iris z shaderpackiem (Photon AXON) nie daje shaderom czasu gry, tylko porę dnia (worldTime),
             // więc ten sam sygnał idzie też w porze dnia. Przy otwartym oknie pora dnia musi płynąć (zegar sprite'ów).
+            // Bez przesunięcia „bez zamrażania” (Iris i tak nie zamraża świata): pora dnia startuje blisko początku
+            // okna, więc ticki liczone przez klienta do następnego pakietu nie wypychają jej poza okno (GUI mrugało).
             long day = hidden
-                    ? time.getTimeOfDay() - Math.floorMod(time.getTimeOfDay(), 24000L) + Math.floorMod(age, 24000L)
+                    ? time.getTimeOfDay() - Math.floorMod(time.getTimeOfDay(), 24000L) + OverlayLayout.HUD_TIME
+                            + Math.floorMod(age, (long) OverlayLayout.CLOCK_PERIOD)
                     : ClientView.outsideMapTime(time.getTimeOfDay());
             boolean tick = hidden || time.isTickTime();
             if (age != time.getWorldAge() || day != time.getTimeOfDay() || tick != time.isTickTime()) {
