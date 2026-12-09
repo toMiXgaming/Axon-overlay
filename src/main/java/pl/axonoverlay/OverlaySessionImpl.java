@@ -168,9 +168,10 @@ final class OverlaySessionImpl implements OverlaySession {
         }
     }
 
+    /** Kółko myszy w fotelu (zmiana slotu paska) dla każdego okna nakładki, nie tylko edytora HUD. */
     boolean editorScroll(int next, int previous) {
-        if (!(listener instanceof HudEditor)) return false;
-        int step = Math.floorMod(next-previous, 9);
+        if (listener == null) return false;
+        int step = Math.floorMod(next - previous, 9);
         if (step != 0) listener.onScroll(step <= 4 ? 1 : -1);
         return true;
     }
