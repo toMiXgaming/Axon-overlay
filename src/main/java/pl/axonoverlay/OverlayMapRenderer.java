@@ -22,6 +22,9 @@ final class OverlayMapRenderer extends MapRenderer {
     @SuppressWarnings("deprecation")
     private static final byte MARKER_B = org.bukkit.map.MapPalette.matchColor(0, 0, 0);
 
+    /** Wzór znacznika krzyżyka (bit x = piksel 24 + x biały); shader porównuje go z {@code ~150}. */
+    static final int CROSSHAIR_PATTERN = 105;
+
     private final OverlaySessionImpl session;
     private final int tile;
 
@@ -39,7 +42,7 @@ final class OverlayMapRenderer extends MapRenderer {
         if (pixels == null || pixels.length < grid.width() * grid.height()) {
             return;
         }
-        byte[] view = tileView(pixels, tile, grid);
+        byte[] view = tileView(pixels, tile, grid, session.crosshair());
         int size = OverlayLayout.TILE;
         for (int y = 0; y < size; y++) {
             for (int x = 0; x < size; x++) {
@@ -64,6 +67,15 @@ final class OverlayMapRenderer extends MapRenderer {
      * Shader ukrywa te piksele. Bez znacznika ramki są zwykłymi mapami zawieszonymi wokół gracza.</p>
      */
     static byte[] tileView(byte[] pixels, int tile, OverlayGrid grid) {
+        return tileView(pixels, tile, grid, false);
+    }
+
+    /**
+     * To samo co {@link #tileView(byte[], int, OverlayGrid)}, a przy {@code crosshair} (tylko gęstość 1)
+     * piksele 24–31 pierwszego wiersza dostają wzór {@link #CROSSHAIR_PATTERN}: shader rysuje wtedy krzyżyk
+     * kursora. Wzór jest odwrotnością wzoru AxonPlot (150), więc nie da się ich pomylić.
+     */
+    static byte[] tileView(byte[] pixels, int tile, OverlayGrid grid, boolean crosshair) {
         int size = OverlayLayout.TILE;
         int width = grid.width();
         byte[] view = new byte[size * size];
@@ -81,6 +93,11 @@ final class OverlayMapRenderer extends MapRenderer {
         int low = sharp ? tile % 16 : tile;
         for (int x = 0; x < 16; x++) {
             view[8 + x] = x < low ? MARKER_A : MARKER_B;
+        }
+        if (crosshair && !sharp) {
+            for (int x = 0; x < 8; x++) {
+                view[24 + x] = (CROSSHAIR_PATTERN & (1 << x)) != 0 ? MARKER_A : MARKER_B;
+            }
         }
         if (sharp) {
             int high = tile / 16;

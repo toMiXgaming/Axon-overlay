@@ -76,7 +76,7 @@ public final class AxonOverlayPlugin extends JavaPlugin {
         }
         // Przy przeciąganiu zmieniają się tylko kafle wokół ramki, ale przy 20 ruchach na sekundę
         // domyślne 10 kafli na sekundę dławiło edytor.
-        var session = manager.open(p, OverlaySpec.builder("axon:hud_layout").density(1).tilesPerSecond(120).build());
+        var session = manager.open(p, OverlaySpec.builder("axon:hud_layout").density(1).crosshair(true).tilesPerSecond(120).build());
         if (session == null) { p.sendMessage("Nie można teraz otworzyć edytora HUD."); return; }
         new HudEditor(session, selected, boxes, available, defaults, (part, bounds) -> {
             var source = getServer().getPluginManager().getPlugin(names[part]);

@@ -16,6 +16,7 @@ public final class OverlaySpec {
     private final int tilesPerSecond;
     private final boolean restorePosition;
     private final int density;
+    private final boolean crosshair;
 
     private OverlaySpec(Builder builder) {
         this.id = builder.id;
@@ -25,6 +26,7 @@ public final class OverlaySpec {
         this.tilesPerSecond = builder.tilesPerSecond;
         this.restorePosition = builder.restorePosition;
         this.density = builder.density;
+        this.crosshair = builder.crosshair;
     }
 
     /** Nowy builder z domyślnymi wartościami: ruch zablokowany, HUD ukryty, zoom 1. */
@@ -70,6 +72,15 @@ public final class OverlaySpec {
         return density;
     }
 
+    /**
+     * Czy shader ma rysować krzyżyk kursora na tym ekranie. Domyślnie nie: okna ze strzałką (AxonItems,
+     * AxonGuns) mają własny kursor, a drugi byłby widoczny obok. Ekran bez własnej strzałki (np. edytor HUD)
+     * włącza krzyżyk znacznikiem w pikselach 24–31 pierwszego wiersza kafla (tylko gęstość 1).
+     */
+    public boolean crosshair() {
+        return crosshair;
+    }
+
     /** Siatka kafli wynikająca z {@link #density()}. */
     public OverlayGrid grid() {
         return OverlayGrid.of(density);
@@ -85,6 +96,7 @@ public final class OverlaySpec {
         private int tilesPerSecond = DirtyTiles.DEFAULT_TILES_PER_SECOND;
         private boolean restorePosition = true;
         private int density = 1;
+        private boolean crosshair;
 
         private Builder(String id) {
             if (id == null || id.isBlank()) {
@@ -125,6 +137,12 @@ public final class OverlaySpec {
          */
         public Builder density(int value) {
             this.density = Math.max(1, Math.min(OverlayGrid.MAX_DENSITY, value));
+            return this;
+        }
+
+        /** Krzyżyk kursora rysowany przez shader (tylko gęstość 1); patrz {@link OverlaySpec#crosshair()}. */
+        public Builder crosshair(boolean value) {
+            this.crosshair = value;
             return this;
         }
 
