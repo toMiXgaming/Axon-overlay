@@ -248,10 +248,15 @@ final class OverlaySessionImpl implements OverlaySession {
         }
     }
 
+    /** Czy shader rysuje krzyżyk kursora na tym ekranie (znacznik w kaflach). */
+    boolean crosshair() {
+        return spec.crosshair();
+    }
+
     private void sendMaps() {
         for (int tile = 0; tile < views.size(); tile++) {
             player.sendMap(views.get(tile));
-            shown[tile] = OverlayMapRenderer.tileView(canvas.pixels(), tile, grid);
+            shown[tile] = OverlayMapRenderer.tileView(canvas.pixels(), tile, grid, spec.crosshair());
         }
     }
 
@@ -341,7 +346,7 @@ final class OverlaySessionImpl implements OverlaySession {
      */
     private void sendTile(int tile) {
         int size = OverlayLayout.TILE;
-        byte[] now = OverlayMapRenderer.tileView(canvas.pixels(), tile, grid);
+        byte[] now = OverlayMapRenderer.tileView(canvas.pixels(), tile, grid, spec.crosshair());
         byte[] before = shown[tile];
         if (before != null) {
             List<int[]> rects = TilePatches.changed(before, now, size);
