@@ -35,6 +35,7 @@ final class OverlayManager implements OverlayApi, Listener {
 
     private final Plugin plugin;
     private final OverlayPackets packets;
+    private FrozenHeads frozenHeads;
     private final Map<UUID, OverlaySessionImpl> sessions = new ConcurrentHashMap<>();
     private boolean packetEventsReady;
 
@@ -48,6 +49,10 @@ final class OverlayManager implements OverlayApi, Listener {
     void enable() {
         if (packetEventsReady) {
             com.github.retrooper.packetevents.PacketEvents.getAPI().getEventManager().registerListener(packets);
+            // Inni nie widzą ruchów głowy gracza w oknie (głowa to kursor).
+            frozenHeads = new FrozenHeads(plugin);
+            com.github.retrooper.packetevents.PacketEvents.getAPI().getEventManager().registerListener(frozenHeads);
+            frozenHeads.start();
         } else {
             plugin.getLogger().warning("Brak PacketEvents — pełny ekran jest wyłączony.");
         }
@@ -60,6 +65,10 @@ final class OverlayManager implements OverlayApi, Listener {
         if (packetEventsReady) {
             try {
                 com.github.retrooper.packetevents.PacketEvents.getAPI().getEventManager().unregisterListener(packets);
+                if (frozenHeads != null) {
+                    frozenHeads.stop();
+                    com.github.retrooper.packetevents.PacketEvents.getAPI().getEventManager().unregisterListener(frozenHeads);
+                }
             } catch (RuntimeException exception) {
                 plugin.getLogger().fine("Nie udało się odpiąć nasłuchu: " + exception.getMessage());
             }
