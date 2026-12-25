@@ -10,6 +10,7 @@ import com.github.retrooper.packetevents.protocol.packettype.PacketType;
 import com.github.retrooper.packetevents.protocol.player.InteractionHand;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientInteractEntity;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityMetadata;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerPlayerAbilities;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSetPlayerInventory;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSetSlot;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerTimeUpdate;
@@ -56,6 +57,8 @@ final class OverlayPackets extends PacketListenerAbstract {
         final Set<Integer> frameIds = ConcurrentHashMap.newKeySet();
         final boolean hideHud;
         volatile boolean handHidden;
+        /** Czy zamrażać świat (czysty klient, patrz {@link ClientView#canFreeze}). */
+        volatile boolean freeze = true;
         volatile long lastClickNanos;
         volatile long lastRightClickNanos;
 
@@ -106,9 +109,9 @@ final class OverlayPackets extends PacketListenerAbstract {
         }
         if (event.getPacketType() == PacketType.Play.Client.INTERACT_ENTITY) {
             WrapperPlayClientInteractEntity interact = new WrapperPlayClientInteractEntity(event);
-            if (!state.isFrame(interact.getEntityId())) {
-                return;
-            }
+            // Każda encja pod celownikiem liczy się jak ramka: gracz siedzi przy stanowisku, więc celownik
+            // często trafia w jego hitbox (Interaction), NPC albo innego gracza. Wcześniej taki klik
+            // przechodził do świata, a machnięcie po nim zgłaszało LPM — PPM działał wtedy jak LPM.
             event.setCancelled(true);
             state.lastClickNanos = System.nanoTime();
             switch (interact.getAction()) {
@@ -154,14 +157,22 @@ final class OverlayPackets extends PacketListenerAbstract {
         State state = playerId == null ? null : states.get(playerId);
         boolean hidden = state != null && state.handHidden;
         if (event.getPacketType() == PacketType.Play.Server.TIME_UPDATE) {
+            if (!hidden && busyElsewhere(playerId)) {
+                // Gracz ma pełny ekran z drugiego pluginu (AxonMap albo AxonOverlay) — tamten
+                // ustawia czas chowający HUD, więc nie wypychamy go z okna.
+                return;
+            }
             WrapperPlayServerTimeUpdate time = new WrapperPlayServerTimeUpdate(event);
             long age = hidden
-                    ? ClientView.mapOpenTime(time.getWorldAge())
+                    ? ClientView.mapOpenTime(time.getWorldAge(), state.freeze)
                     : ClientView.outsideMapTime(time.getWorldAge());
             // Iris z shaderpackiem (Photon AXON) nie daje shaderom czasu gry, tylko porę dnia (worldTime),
             // więc ten sam sygnał idzie też w porze dnia. Przy otwartym oknie pora dnia musi płynąć (zegar sprite'ów).
+            // Bez przesunięcia „bez zamrażania” (Iris i tak nie zamraża świata): pora dnia startuje blisko początku
+            // okna, więc ticki liczone przez klienta do następnego pakietu nie wypychają jej poza okno (GUI mrugało).
             long day = hidden
-                    ? ClientView.mapOpenTime(time.getTimeOfDay())
+                    ? time.getTimeOfDay() - Math.floorMod(time.getTimeOfDay(), 24000L) + OverlayLayout.HUD_TIME
+                            + Math.floorMod(age, (long) OverlayLayout.CLOCK_PERIOD)
                     : ClientView.outsideMapTime(time.getTimeOfDay());
             boolean tick = hidden || time.isTickTime();
             if (age != time.getWorldAge() || day != time.getTimeOfDay() || tick != time.isTickTime()) {
@@ -175,7 +186,16 @@ final class OverlayPackets extends PacketListenerAbstract {
         if (!hidden) {
             return;
         }
-        if (event.getPacketType() == PacketType.Play.Server.ENTITY_METADATA) {
+        if (event.getPacketType() == PacketType.Play.Server.PLAYER_ABILITIES) {
+            // Szersze pole widzenia jest potrzebne tylko przy zamrożonym świecie; inaczej gra
+            // rysowałaby niepotrzebnie więcej chunków.
+            if (!state.freeze) {
+                return;
+            }
+            WrapperPlayServerPlayerAbilities abilities = new WrapperPlayServerPlayerAbilities(event);
+            abilities.setFOVModifier(ClientView.WIDE_FOV_WALK_SPEED);
+            event.markForReEncode(true);
+        } else if (event.getPacketType() == PacketType.Play.Server.ENTITY_METADATA) {
             WrapperPlayServerEntityMetadata metadata = new WrapperPlayServerEntityMetadata(event);
             if (metadata.getEntityId() != state.playerEntityId) {
                 return;
@@ -210,5 +230,23 @@ final class OverlayPackets extends PacketListenerAbstract {
                 event.markForReEncode(true);
             }
         }
+    }
+
+    /** Czy gracz siedzi na pełnym ekranie innego pluginu (metadata {@code axonoverlay.busy}). */
+    private static boolean busyElsewhere(UUID playerId) {
+        if (playerId == null) {
+            return false;
+        }
+        org.bukkit.entity.Player player = org.bukkit.Bukkit.getPlayer(playerId);
+        if (player == null) {
+            return false;
+        }
+        for (org.bukkit.metadata.MetadataValue value : player.getMetadata("axonoverlay.busy")) {
+            org.bukkit.plugin.Plugin owning = value.getOwningPlugin();
+            if (owning != null && !owning.getName().equals("AxonOverlay")) {
+                return true;
+            }
+        }
+        return false;
     }
 }
