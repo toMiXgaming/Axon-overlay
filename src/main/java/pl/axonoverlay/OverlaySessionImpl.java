@@ -198,6 +198,8 @@ final class OverlaySessionImpl implements OverlaySession {
             stand.setArms(false);
             // Fotel widzi tylko właściciel okna: inni widzą gracza stojącego, nie siedzącego.
             stand.setVisibleByDefault(false);
+            // Znacznik fotela okna: po nim AxonItems pokazuje nad graczem napis „w menu”.
+            stand.addScoreboardTag(FrozenHeads.SEAT_TAG);
         });
         if (seat.isValid()) {
             player.showEntity(plugin, seat);
