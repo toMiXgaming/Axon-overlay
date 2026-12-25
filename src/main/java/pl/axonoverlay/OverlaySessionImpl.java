@@ -196,7 +196,12 @@ final class OverlaySessionImpl implements OverlaySession {
             stand.setSmall(true);
             stand.setBasePlate(false);
             stand.setArms(false);
+            // Fotel widzi tylko właściciel okna: inni widzą gracza stojącego, nie siedzącego.
+            stand.setVisibleByDefault(false);
         });
+        if (seat.isValid()) {
+            player.showEntity(plugin, seat);
+        }
         // Inny plugin (limity spawnu, ochrona regionu) może anulować spawn lub wsadzenie.
         if (!seat.isValid() || !seat.addPassenger(player)) {
             if (seat.isValid()) {
